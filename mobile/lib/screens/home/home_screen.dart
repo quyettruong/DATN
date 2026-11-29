@@ -25,6 +25,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   QueueTicketModel? _activeTicket;
   List<DepartmentModel> _departments = [];
+  List<DoctorModel> _doctors = [];
   bool _loading = true;
 
   @override
@@ -39,10 +40,12 @@ class _HomeScreenState extends State<HomeScreen> {
       final futures = await Future.wait([
         HospitalService.getMyQueueTickets().catchError((_) => <QueueTicketModel>[]),
         HospitalService.getDepartments().catchError((_) => <DepartmentModel>[]),
+        HospitalService.getDoctors().catchError((_) => <DoctorModel>[]),
       ]);
 
       final tickets = futures[0] as List<QueueTicketModel>;
       final depts = futures[1] as List<DepartmentModel>;
+      final doctors = futures[2] as List<DoctorModel>;
 
       QueueTicketModel? active;
       if (tickets.isNotEmpty) {
@@ -56,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _activeTicket = active;
         _departments = depts;
+        _doctors = doctors;
         _loading = false;
       });
     } catch (_) {
@@ -956,32 +960,42 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDoctorsCarousel() {
-    final doctors = [
-      {
-        'name': 'TS. BS. Nguyễn Văn Hùng',
-        'specialty': 'Khoa Nội Tim Mạch',
-        'exp': '15 năm KN',
-        'rating': '4.9',
-        'reviews': '142',
-        'avatarColor': const Color(0xFF2563EB),
-      },
-      {
-        'name': 'ThS. BS. Lê Thu Trang',
-        'specialty': 'Khoa Nhi & Sơ Sinh',
-        'exp': '12 năm KN',
-        'rating': '5.0',
-        'reviews': '98',
-        'avatarColor': const Color(0xFF0D9488),
-      },
-      {
-        'name': 'BS. CKII Trần Minh Trí',
-        'specialty': 'Khoa Ngoại Tổng Hợp',
-        'exp': '18 năm KN',
-        'rating': '4.8',
-        'reviews': '210',
-        'avatarColor': const Color(0xFF7C3AED),
-      },
+    final palette = [
+      const Color(0xFF2563EB),
+      const Color(0xFF0D9488),
+      const Color(0xFF7C3AED),
     ];
+
+    final doctors = _doctors.isNotEmpty
+        ? _doctors.take(6).toList().asMap().entries.map((entry) {
+            final d = entry.value;
+            return {
+              'name': d.fullName,
+              'specialty': d.departmentName ?? d.specialization,
+              'license': d.licenseNo != null && d.licenseNo!.isNotEmpty ? 'CCHN: ${d.licenseNo}' : d.specialization,
+              'avatarColor': palette[entry.key % palette.length],
+            };
+          }).toList()
+        : [
+            {
+              'name': 'BS. Nguyễn Văn An',
+              'specialty': 'Khoa Nội Tổng Quát',
+              'license': 'Nội khoa tổng quát',
+              'avatarColor': palette[0],
+            },
+            {
+              'name': 'BS. Trần Thị Bình',
+              'specialty': 'Khoa Ngoại Tổng Quát',
+              'license': 'Ngoại khoa tổng quát',
+              'avatarColor': palette[1],
+            },
+            {
+              'name': 'BS. Lê Hoàng Cường',
+              'specialty': 'Khoa Tai Mũi Họng',
+              'license': 'Tai Mũi Họng',
+              'avatarColor': palette[2],
+            },
+          ];
 
     return SizedBox(
       height: 145,
@@ -992,100 +1006,113 @@ class _HomeScreenState extends State<HomeScreen> {
         separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (ctx, idx) {
           final doc = doctors[idx];
-          return Container(
-            width: 260,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.border),
-              boxShadow: AppTheme.softShadow,
+          return GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BookingScreen()),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: (doc['avatarColor'] as Color).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 260,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.border),
+                boxShadow: AppTheme.softShadow,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: (doc['avatarColor'] as Color).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          Icons.medical_information_rounded,
+                          color: doc['avatarColor'] as Color,
+                          size: 24,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.medical_information_rounded,
-                        color: doc['avatarColor'] as Color,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            doc['name'] as String,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              doc['name'] as String,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            doc['specialty'] as String,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: doc['avatarColor'] as Color,
+                            const SizedBox(height: 2),
+                            Text(
+                              doc['specialty'] as String,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: doc['avatarColor'] as Color,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
-                        const SizedBox(width: 3),
-                        Text(
-                          "${doc['rating']} (${doc['reviews']})",
-                          style: const TextStyle(
+                    ],
+                  ),
+                  const Spacer(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.verified_user_rounded, size: 15, color: AppTheme.secondary),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                doc['license'] as String,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'Đặt Hẹn',
+                          style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.primary,
                           ),
                         ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primarySoft,
-                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Text(
-                        'Đặt Hẹn',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           );
         },
