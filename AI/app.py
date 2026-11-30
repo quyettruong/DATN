@@ -6,6 +6,10 @@ from typing import List, Optional
 
 import joblib
 import numpy as np
+import sklearn.ensemble  # noqa: F401 - pre-import before joblib unpickling on Windows
+import sklearn.feature_extraction.text  # noqa: F401
+import sklearn.naive_bayes  # noqa: F401
+import sklearn.tree  # noqa: F401
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
